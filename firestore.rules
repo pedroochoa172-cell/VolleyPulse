@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global deny by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && !id.matches('.*(/|\\.\\.).*');
+    }
+
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    function isBoundedString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(userId, data) {
+      return !('id' in data)
+        && data.keys().hasAll(['uid', 'displayName', 'email', 'coachRole', 'phone', 'bio', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'photoUrl',
+          'coachRole', 'phone', 'bio', 'activeTeamName',
+          'lastLoginAt', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId
+        && isBoundedString(data.displayName, 100)
+        && isBoundedString(data.email, 150)
+        && (!('photoUrl' in data) || isBoundedString(data.photoUrl, 500))
+        && isBoundedString(data.coachRole, 80)
+        && isBoundedString(data.phone, 40)
+        && isBoundedString(data.bio, 500)
+        && (!('activeTeamName' in data) || isBoundedString(data.activeTeamName, 100))
+        && (!('lastLoginAt' in data) || isValidTimestamp(data.lastLoginAt))
+        && isValidTimestamp(data.createdAt)
+        && isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCloudBackup(userId, data) {
+      return !('id' in data)
+        && data.keys().hasAll([
+          'ownerUid', 'title', 'deviceLabel',
+          'teamCount', 'playerCount', 'matchCount',
+          'payloadJson', 'syncedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'title', 'deviceLabel',
+          'teamCount', 'playerCount', 'matchCount',
+          'payloadJson', 'syncedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == userId
+        && isNonEmptyString(data.title, 120)
+        && isBoundedString(data.deviceLabel, 80)
+        && data.teamCount is int && data.teamCount >= 0 && data.teamCount <= 500
+        && data.playerCount is int && data.playerCount >= 0 && data.playerCount <= 5000
+        && data.matchCount is int && data.matchCount >= 0 && data.matchCount <= 5000
+        && isNonEmptyString(data.payloadJson, 900000)
+        && isValidTimestamp(data.syncedAt);
+    }
+
+    function isValidSessionLog(userId, data) {
+      return !('id' in data)
+        && data.keys().hasAll(['ownerUid', 'provider', 'deviceName', 'appVersion', 'eventType', 'createdAt'])
+        && data.keys().hasOnly(['ownerUid', 'provider', 'deviceName', 'appVersion', 'eventType', 'createdAt'])
+        && data.ownerUid is string && data.ownerUid == userId
+        && data.provider in ['google.com']
+        && isNonEmptyString(data.deviceName, 100)
+        && isNonEmptyString(data.appVersion, 30)
+        && data.eventType in ['SIGN_IN', 'CLOUD_SYNC', 'CLOUD_RESTORE', 'PROFILE_UPDATE']
+        && isValidTimestamp(data.createdAt);
+    }
+
+    // Coach account profile & nested user-scoped data
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(userId, request.resource.data);
+      allow update: if isOwner(userId) && isValidId(userId)
+        && isValidUserProfile(userId, request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'email', 'photoUrl',
+          'coachRole', 'phone', 'bio', 'activeTeamName',
+          'lastLoginAt', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /cloud_backups/{backupId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(backupId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(backupId)
+          && isValidCloudBackup(userId, request.resource.data);
+        allow update: if isOwner(userId) && isValidId(userId) && isValidId(backupId)
+          && isValidCloudBackup(userId, request.resource.data)
+          && request.resource.data.ownerUid == resource.data.ownerUid;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(backupId);
+      }
+
+      match /session_logs/{sessionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+        allow list: if isOwner(userId) && isValidId(userId);
+        allow create: if isOwner(userId) && isValidId(userId) && isValidId(sessionId)
+          && isValidSessionLog(userId, request.resource.data);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(sessionId);
+      }
+    }
+  }
+}

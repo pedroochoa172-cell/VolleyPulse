@@ -1,0 +1,6 @@
+{
+  "name": "VolleyPulse",
+  "description": "Aplicación profesional de gestión, estadísticas en vivo, rotaciones y análisis táctico para entrenadores de voleibol.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

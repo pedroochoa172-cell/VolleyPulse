@@ -1,0 +1,48 @@
+{
+  "databaseId": "ai-studio-android-volleypu-92cddfed-4a6e-4398-815b-8dc90cc488a0",
+  "entities": {
+    "user_profile": {
+      "collectionPath": "users/{userId}",
+      "description": "Coach account profile and session preferences stored per authenticated user.",
+      "fields": {
+        "uid": { "type": "string", "required": true },
+        "displayName": { "type": "string", "required": true },
+        "email": { "type": "string", "required": true },
+        "photoUrl": { "type": "string", "required": false },
+        "coachRole": { "type": "string", "required": true },
+        "phone": { "type": "string", "required": true },
+        "bio": { "type": "string", "required": true },
+        "activeTeamName": { "type": "string", "required": false },
+        "lastLoginAt": { "type": "timestamp", "required": false },
+        "createdAt": { "type": "timestamp", "required": true },
+        "updatedAt": { "type": "timestamp", "required": true }
+      }
+    },
+    "cloud_backup": {
+      "collectionPath": "users/{userId}/cloud_backups/{backupId}",
+      "description": "Cloud-synced backup snapshot of the coach's teams, rosters, matches, formations, tactical plays, scouting, and trainings.",
+      "fields": {
+        "ownerUid": { "type": "string", "required": true },
+        "title": { "type": "string", "required": true },
+        "deviceLabel": { "type": "string", "required": true },
+        "teamCount": { "type": "int", "required": true },
+        "playerCount": { "type": "int", "required": true },
+        "matchCount": { "type": "int", "required": true },
+        "payloadJson": { "type": "string", "required": true },
+        "syncedAt": { "type": "timestamp", "required": true }
+      }
+    },
+    "session_log": {
+      "collectionPath": "users/{userId}/session_logs/{sessionId}",
+      "description": "Audit history of coach sign-in and cloud synchronization events.",
+      "fields": {
+        "ownerUid": { "type": "string", "required": true },
+        "provider": { "type": "string", "required": true },
+        "deviceName": { "type": "string", "required": true },
+        "appVersion": { "type": "string", "required": true },
+        "eventType": { "type": "string", "required": true },
+        "createdAt": { "type": "timestamp", "required": true }
+      }
+    }
+  }
+}

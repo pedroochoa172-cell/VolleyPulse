@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "396696303589",
+    "project_id": "volleypulse-d9e3f",
+    "storage_bucket": "volleypulse-d9e3f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:396696303589:android:cb246959425cfe1356a10c",
+        "android_client_info": {
+          "package_name": "com.aistudio.volleypulse.vpkxmt"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBhwFhkRraoVXYnIUQGiEgCeUt12pcg5l0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
